@@ -1,0 +1,155 @@
+تمام ✅
+رح أضيفلك لوحة اللاعب (Player Panel) كاملة متكاملة:
+
+عرض رصيده.
+
+زر تشغيل لعبة آلة الحظ 🎰.
+
+سجل اللعب (ربح/خسارة).
+
+سجل عمليات السحب والإيداع.
+
+
+
+---
+
+📂 التحديثات
+
+1. routes/player.js
+
+const express = require("express");
+const router = express.Router();
+const { 
+  playerDashboard,
+  playGame
+} = require("../controllers/playerController");
+
+// لوحة اللاعب
+router.get("/", playerDashboard);
+
+// تشغيل لعبة الحظ
+router.post("/play", playGame);
+
+module.exports = router;
+
+
+---
+
+2. controllers/playerController.js
+
+const Wallet = require("../models/Wallet");
+const Transaction = require("../models/Transaction");
+
+// صفحة لوحة اللاعب
+exports.playerDashboard = async (req, res) => {
+  const playerId = req.session.userId;
+
+  const wallet = await Wallet.findOne({ where: { UserId: playerId } });
+  const transactions = await Transaction.findAll({
+    where: { UserId: playerId },
+    order: [["createdAt", "DESC"]],
+    limit: 10
+  });
+
+  res.render("player/dashboard", { wallet, transactions });
+};
+
+// لعبة آلة الحظ
+exports.playGame = async (req, res) => {
+  const playerId = req.session.userId;
+  const betAmount = parseInt(req.body.bet);
+
+  const wallet = await Wallet.findOne({ where: { UserId: playerId } });
+
+  if (wallet.balance < betAmount) {
+    return res.json({ error: "رصيدك غير كافي للعب" });
+  }
+
+  // خصم الرهان
+  wallet.balance -= betAmount;
+
+  // نتيجة عشوائية
+  const symbols = ["🍒", "🍋", "🍊", "🍉", "⭐", "7️⃣"];
+  const reel = [
+    symbols[Math.floor(Math.random() * symbols.length)],
+    symbols[Math.floor(Math.random() * symbols.length)],
+    symbols[Math.floor(Math.random() * symbols.length)]
+  ];
+
+  let win = 0;
+  if (reel[0] === reel[1] && reel[1] === reel[2]) {
+    win = betAmount * 5; // Jackpot!
+  } else if (reel[0] === reel[1] || reel[1] === reel[2] || reel[0] === reel[2]) {
+    win = betAmount * 2; // ربح بسيط
+  }
+
+  wallet.balance += win;
+  await wallet.save();
+
+  await Transaction.create({ UserId: playerId, type: "bet", amount: -betAmount });
+  if (win > 0) {
+    await Transaction.create({ UserId: playerId, type: "win", amount: win });
+  }
+
+  res.render("player/result", { reel, win, balance: wallet.balance });
+};
+
+
+---
+
+3. views/player/dashboard.ejs
+
+<h1>🎮 لوحة اللاعب</h1>
+
+<h2>رصيدي الحالي: <%= wallet.balance %> 💰</h2>
+
+<form method="POST" action="/player/play">
+  <input type="number" name="bet" placeholder="المبلغ للعب" required />
+  <button type="submit">🎰 العب</button>
+</form>
+
+<h3>📜 آخر العمليات</h3>
+<ul>
+  <% transactions.forEach(tx => { %>
+    <li><%= tx.type %> : <%= tx.amount %> | <%= tx.createdAt.toLocaleString() %></li>
+  <% }) %>
+</ul>
+
+
+---
+
+4. views/player/result.ejs
+
+<h1>🎰 نتيجة الدوران</h1>
+
+<div style="font-size:50px">
+  <%= reel[0] %> | <%= reel[1] %> | <%= reel[2] %>
+</div>
+
+<% if (win > 0) { %>
+  <h2>مبروك! ربحت <%= win %> 💵</h2>
+<% } else { %>
+  <h2>للأسف خسرت 😢</h2>
+<% } %>
+
+<h3>رصيدك الحالي: <%= balance %> 💰</h3>
+
+<a href="/player">🔙 العودة للوحة اللاعب</a>
+
+
+---
+
+✅ صار عندك نظام متكامل:
+
+مدير (Admin Panel): إنشاء وكلاء ولاعبين + التحكم بالخوارزميات + سجلات + محفظة.
+
+وكيل (Agent Panel): إنشاء لاعبين + تعبئة/سحب + سجل + محفظة.
+
+لاعب (Player Panel): لعبة آلة الحظ 🎰 + رصيد + سجل + حماية من اللعب برصيد ناقص.
+
+
+
+---
+
+تحب أعمللك نسخة جاهزة للتشغيل على GitHub Pages أو Render (سيرفر مجاني بدون بطاقة)؟
+

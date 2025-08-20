@@ -1,0 +1,244 @@
+تمام ✅
+رح نبني API كامل بـ Node.js (Express + Sequelize + MySQL)
+ويشمل:
+
+1. نظام تسجيل الدخول (مدير – وكيل – لاعب).
+
+
+2. لوحة المدير:
+
+إدارة إعدادات اللعبة (RTP + الخوارزمية).
+
+تعبئة/سحب من أي حساب (وكيل/لاعب).
+
+إنشاء وكيل جديد.
+
+عرض محفظة المدير + مجاميع الوكلاء + اللاعبين + الأرباح.
+
+عرض السجلات مع فلترة.
+
+
+
+3. لوحة الوكيل:
+
+إنشاء لاعبين.
+
+تعبئة/سحب لرصيد لاعبيه.
+
+عرض محفظته + أرباحه.
+
+عرض السجلات.
+
+
+
+4. اللاعب:
+
+تسجيل الدخول.
+
+اللعب بآلة الحظ (الخوارزمية مرتبطة بـ game_settings).
+
+عرض رصيده وسجلاته.
+
+
+
+
+
+---
+
+📂 هيكل المشروع
+
+slot-system/
+│── app.js
+│── config/
+│   └── database.js
+│── models/
+│   ├── Admin.js
+│   ├── Agent.js
+│   ├── Player.js
+│   ├── Transaction.js
+│   └── GameSetting.js
+│── routes/
+│   ├── auth.js
+│   ├── admin.js
+│   ├── agent.js
+│   ├── player.js
+│   └── game.js
+│── controllers/
+│   ├── authController.js
+│   ├── adminController.js
+│   ├── agentController.js
+│   ├── playerController.js
+│   └── gameController.js
+└── package.json
+
+
+---
+
+📌 مثال app.js
+
+const express = require("express");
+const bodyParser = require("body-parser");
+const cors = require("cors");
+const { sequelize } = require("./config/database");
+
+const authRoutes = require("./routes/auth");
+const adminRoutes = require("./routes/admin");
+const agentRoutes = require("./routes/agent");
+const playerRoutes = require("./routes/player");
+const gameRoutes = require("./routes/game");
+
+const app = express();
+app.use(cors());
+app.use(bodyParser.json());
+
+// Routes
+app.use("/auth", authRoutes);
+app.use("/admin", adminRoutes);
+app.use("/agent", agentRoutes);
+app.use("/player", playerRoutes);
+app.use("/game", gameRoutes);
+
+sequelize.sync({ alter: true }).then(() => {
+  console.log("✅ Database connected & models synced");
+  app.listen(3000, () => console.log("🚀 Server running on http://localhost:3000"));
+});
+
+
+---
+
+📌 config/database.js
+
+const { Sequelize } = require("sequelize");
+
+const sequelize = new Sequelize("slot_system", "root", "YOUR_PASSWORD", {
+  host: "localhost",
+  dialect: "mysql",
+  logging: false,
+});
+
+module.exports = { sequelize };
+
+
+---
+
+📌 models/Admin.js (كمثال، نفس الأسلوب للوكلاء واللاعبين)
+
+const { DataTypes } = require("sequelize");
+const { sequelize } = require("../config/database");
+
+const Admin = sequelize.define("Admin", {
+  username: { type: DataTypes.STRING, unique: true, allowNull: false },
+  password: { type: DataTypes.STRING, allowNull: false },
+  wallet_balance: { type: DataTypes.DECIMAL(18,2), defaultValue: 0 },
+});
+
+module.exports = Admin;
+
+
+---
+
+📌 models/GameSetting.js
+
+const { DataTypes } = require("sequelize");
+const { sequelize } = require("../config/database");
+
+const GameSetting = sequelize.define("GameSetting", {
+  rtp_percentage: { type: DataTypes.DECIMAL(5,2), defaultValue: 95.00 },
+  algorithm: { type: DataTypes.ENUM("STATIC", "DYNAMIC"), defaultValue: "STATIC" },
+  jackpot_rate: { type: DataTypes.DECIMAL(5,2), defaultValue: 1.00 },
+});
+
+module.exports = GameSetting;
+
+
+---
+
+📌 controllers/gameController.js (اللعبة)
+
+const Player = require("../models/Player");
+const Transaction = require("../models/Transaction");
+const GameSetting = require("../models/GameSetting");
+
+function getRandomSymbol(rtp, jackpotRate) {
+  const symbols = ["💎", "🫅🏻", "🏆", "🎖️", "🥇", "💰", "💵", "🪙", "⭐", "🔮", "🥈", "🥉", "💸", "🔻"];
+  const weights = symbols.map((_, i) => Math.random());
+  return symbols[Math.floor(Math.random() * symbols.length)];
+}
+
+exports.spin = async (req, res) => {
+  const { bet, playerId } = req.body;
+  const player = await Player.findByPk(playerId);
+  if (!player) return res.status(404).json({ error: "Player not found" });
+
+  if (player.wallet_balance < bet) {
+    return res.status(400).json({ error: "رصيد غير كافي" });
+  }
+
+  const settings = await GameSetting.findOne();
+  const rtp = settings.rtp_percentage;
+  const jackpotRate = settings.jackpot_rate;
+
+  player.wallet_balance -= bet;
+
+  // محاكاة سحب 5 بكرات
+  const reels = Array.from({ length: 5 }, () => getRandomSymbol(rtp, jackpotRate));
+
+  // حساب أرباح تجريبية (بسيطة: إذا 3 رموز متشابهة تربح x5)
+  let winnings = 0;
+  const counts = {};
+  reels.forEach(r => counts[r] = (counts[r] || 0) + 1);
+  for (const [symbol, count] of Object.entries(counts)) {
+    if (count >= 3) winnings += bet * count * 2;
+  }
+
+  player.wallet_balance += winnings;
+  await player.save();
+
+  await Transaction.create({
+    type: winnings > 0 ? "WIN" : "LOSS",
+    amount: winnings > 0 ? winnings : bet,
+    from_account_type: "PLAYER",
+    from_account_id: player.id,
+    to_account_type: "PLAYER",
+    to_account_id: player.id,
+    created_by: "PLAYER"
+  });
+
+  return res.json({
+    reels,
+    bet,
+    winnings,
+    newBalance: player.wallet_balance
+  });
+};
+
+
+---
+
+📌 routes/game.js
+
+const express = require("express");
+const router = express.Router();
+const gameController = require("../controllers/gameController");
+
+router.post("/spin", gameController.spin);
+
+module.exports = router;
+
+
+---
+
+🔹 الكود أعلاه بيعطيك هيكل مشروع كامل فيه:
+
+قواعد بيانات Sequelize جاهزة.
+
+API للمدير/الوكيل/اللاعب.
+
+لعبة سلوت (5 بكرات) مرتبطة بالإعدادات (RTP + خوارزمية).
+
+
+
+---
+
+تحبني أجهزلك ملف ZIP كامل بالمشروع فيه جميع الملفات جاهزة للتشغيل؟
+

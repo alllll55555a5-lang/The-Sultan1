@@ -1,0 +1,727 @@
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة ألعاب الحظ - Slot Gaming Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1976D2',
+                        secondary: '#388E3C', 
+                        accent: '#F57C00',
+                        error: '#D32F2F'
+                    },
+                    fontFamily: {
+                        arabic: ['Noto Sans Arabic', 'sans-serif'],
+                        english: ['Roboto', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=Noto+Sans+Arabic:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-arabic">
+
+    <!-- @COMPONENT: LoginPage -->
+    <div id="loginPage" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary to-blue-700 px-4">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-2xl p-8" data-mock="true">
+            <div class="text-center mb-8">
+                <div class="mx-auto h-16 w-16 bg-accent rounded-full flex items-center justify-center mb-4">
+                    <i class="fas fa-dice text-white text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-gray-900">نظام إدارة ألعاب الحظ</h1>
+                <p class="text-gray-600 mt-2">تسجيل الدخول إلى حسابك</p>
+            </div>
+            
+            <form class="space-y-6" data-implementation="Handle authentication with bcryptjs">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">اسم المستخدم</label>
+                    <input type="text" name="username" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل اسم المستخدم" data-mock="true" />
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">كلمة المرور</label>
+                    <input type="password" name="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent" placeholder="أدخل كلمة المرور" data-mock="true" />
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">نوع الحساب</label>
+                    <select name="role" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent">
+                        <option value="admin">مدير النظام</option>
+                        <option value="agent">وكيل</option>
+                        <option value="player">لاعب</option>
+                    </select>
+                </div>
+                
+                <button type="submit" class="w-full bg-primary text-white py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-200 font-medium" data-event="click:handleLogin">
+                    تسجيل الدخول
+                </button>
+            </form>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: LoginPage -->
+
+    <!-- @COMPONENT: AdminDashboard -->
+    <div id="adminDashboard" class="hidden min-h-screen bg-gray-50">
+        <!-- Sidebar -->
+        <div class="fixed inset-y-0 right-0 w-64 bg-white shadow-lg">
+            <div class="p-6 border-b">
+                <div class="flex items-center">
+                    <div class="h-10 w-10 bg-primary rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-shield text-white"></i>
+                    </div>
+                    <div class="mr-3">
+                        <h3 class="font-medium text-gray-900" data-bind="admin.username">المدير العام</h3>
+                        <p class="text-sm text-gray-500">مدير النظام</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="#" class="flex items-center px-6 py-3 text-primary bg-blue-50 border-l-4 border-primary">
+                    <i class="fas fa-tachometer-alt ml-3"></i>
+                    لوحة التحكم
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-cog ml-3"></i>
+                    إعدادات اللعبة
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-users ml-3"></i>
+                    إدارة المستخدمين
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-wallet ml-3"></i>
+                    المحافظ المالية
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-history ml-3"></i>
+                    سجل العمليات
+                </a>
+            </nav>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="mr-64 p-8">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-900">لوحة تحكم المدير</h1>
+                <p class="text-gray-600">إدارة شاملة لنظام ألعاب الحظ</p>
+            </div>
+            
+            <!-- Wallet Overview -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <!-- @MAP: walletStats.map(stat => ( -->
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">محفظة المدير</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="adminWallet.balance">125,430 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-crown text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">إجمالي الوكلاء</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="agentWallets.total">89,245 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-user-tie text-secondary"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">إجمالي اللاعبين</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="playerWallets.total">456,789 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-accent bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-gamepad text-accent"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">صافي الأرباح</p>
+                            <p class="text-2xl font-bold text-secondary" data-bind="profits.net">+23,456 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-chart-line text-secondary"></i>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_MAP )) -->
+            </div>
+            
+            <!-- Game Settings -->
+            <div class="bg-white rounded-xl shadow-sm p-6 mb-8">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">إعدادات اللعبة</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">نسبة العائد للاعبين (RTP)</label>
+                        <div class="flex items-center space-x-2 space-x-reverse">
+                            <input type="range" min="85" max="98" value="95" class="flex-1" data-bind="gameSettings.rtp" />
+                            <span class="text-lg font-medium text-primary" data-bind="gameSettings.rtpDisplay">95%</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">نوع الخوارزمية</label>
+                        <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" data-bind="gameSettings.algorithm">
+                            <option value="static">ثابتة</option>
+                            <option value="dynamic">ديناميكية</option>
+                            <option value="high_rtp">عائد عالي</option>
+                            <option value="low_rtp">عائد منخفض</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">معدل الجاكبوت</label>
+                        <input type="number" step="0.1" value="1.5" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" data-bind="gameSettings.jackpotRate" />
+                    </div>
+                </div>
+                
+                <button class="mt-6 bg-primary text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition duration-200" data-event="click:updateGameSettings">
+                    حفظ الإعدادات
+                </button>
+            </div>
+            
+            <!-- User Management -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">إنشاء مستخدم جديد</h2>
+                    <form class="space-y-4" data-implementation="Create new agent or player">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">نوع المستخدم</label>
+                            <select name="userType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="agent">وكيل</option>
+                                <option value="player">لاعب</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">اسم المستخدم</label>
+                            <input type="text" name="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="أدخل اسم المستخدم" />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">كلمة المرور</label>
+                            <input type="password" name="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="أدخل كلمة المرور" />
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-secondary text-white py-2 px-4 rounded-lg hover:bg-green-700 transition duration-200" data-event="click:createUser">
+                            إنشاء المستخدم
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">إدارة الأرصدة</h2>
+                    <form class="space-y-4" data-implementation="Handle balance operations">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">نوع العملية</label>
+                            <select name="operationType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="deposit">إيداع</option>
+                                <option value="withdraw">سحب</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">المستخدم المستهدف</label>
+                            <select name="targetUser" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                                <option value="">اختر المستخدم</option>
+                                <!-- @MAP: users.map(user => ( -->
+                                <option value="agent_123" data-mock="true">وكيل: أحمد محمد</option>
+                                <option value="player_456" data-mock="true">لاعب: سارة علي</option>
+                                <!-- @END_MAP )) -->
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">المبلغ</label>
+                            <input type="number" name="amount" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" placeholder="أدخل المبلغ" />
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-accent text-white py-2 px-4 rounded-lg hover:bg-orange-600 transition duration-200" data-event="click:processBalanceOperation">
+                            تنفيذ العملية
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Transaction Log -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-gray-900">سجل العمليات</h2>
+                    <div class="flex space-x-4 space-x-reverse">
+                        <select class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                            <option value="">جميع الأنواع</option>
+                            <option value="deposit">إيداع</option>
+                            <option value="withdraw">سحب</option>
+                            <option value="win">ربح</option>
+                            <option value="loss">خسارة</option>
+                        </select>
+                        <input type="date" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary" />
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">التاريخ</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">نوع العملية</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المستخدم</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">المبلغ</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الحالة</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <!-- @MAP: transactions.map(transaction => ( -->
+                            <tr data-mock="true">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:30</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">إيداع</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">أحمد محمد (وكيل)</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">+1,500 ر.س</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">مكتمل</span>
+                                </td>
+                            </tr>
+                            <tr data-mock="true">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 13:15</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">خسارة</span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">سارة علي (لاعب)</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">-250 ر.س</td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">مكتمل</span>
+                                </td>
+                            </tr>
+                            <!-- @END_MAP )) -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: AdminDashboard -->
+
+    <!-- @COMPONENT: AgentDashboard -->
+    <div id="agentDashboard" class="hidden min-h-screen bg-gray-50">
+        <!-- Sidebar -->
+        <div class="fixed inset-y-0 right-0 w-64 bg-white shadow-lg">
+            <div class="p-6 border-b">
+                <div class="flex items-center">
+                    <div class="h-10 w-10 bg-secondary rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-tie text-white"></i>
+                    </div>
+                    <div class="mr-3">
+                        <h3 class="font-medium text-gray-900" data-bind="agent.username">أحمد محمد</h3>
+                        <p class="text-sm text-gray-500">وكيل</p>
+                    </div>
+                </div>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="#" class="flex items-center px-6 py-3 text-secondary bg-green-50 border-l-4 border-secondary">
+                    <i class="fas fa-tachometer-alt ml-3"></i>
+                    لوحة التحكم
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-users ml-3"></i>
+                    إدارة اللاعبين
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-wallet ml-3"></i>
+                    محفظتي
+                </a>
+                <a href="#" class="flex items-center px-6 py-3 text-gray-700 hover:bg-gray-50">
+                    <i class="fas fa-history ml-3"></i>
+                    سجل العمليات
+                </a>
+            </nav>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="mr-64 p-8">
+            <div class="mb-8">
+                <h1 class="text-3xl font-bold text-gray-900">لوحة تحكم الوكيل</h1>
+                <p class="text-gray-600">إدارة اللاعبين والعمليات المالية</p>
+            </div>
+            
+            <!-- Agent Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">محفظتي</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="agent.wallet.balance">45,320 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-wallet text-secondary"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">عدد اللاعبين</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="agent.playersCount">12</p>
+                        </div>
+                        <div class="h-12 w-12 bg-accent bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-gamepad text-accent"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6 border border-gray-200">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">إجمالي اللاعبين</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="agent.totalPlayersFunds">23,450 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-chart-line text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Player Management -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">إنشاء لاعب جديد</h2>
+                    <form class="space-y-4" data-implementation="Create new player under this agent">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">اسم المستخدم</label>
+                            <input type="text" name="username" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary" placeholder="أدخل اسم المستخدم" />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">كلمة المرور</label>
+                            <input type="password" name="password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary" placeholder="أدخل كلمة المرور" />
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">الرصيد الأولي</label>
+                            <input type="number" name="initialBalance" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary" placeholder="أدخل الرصيد الأولي" />
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-secondary text-white py-2 px-4 rounded-lg hover:bg-green-700 transition duration-200" data-event="click:createPlayer">
+                            إنشاء لاعب
+                        </button>
+                    </form>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-6">إدارة رصيد لاعب</h2>
+                    <form class="space-y-4" data-implementation="Deposit/withdraw to/from player balance">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">اختيار اللاعب</label>
+                            <select name="playerId" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary">
+                                <option value="">اختر اللاعب</option>
+                                <!-- @MAP: agentPlayers.map(player => ( -->
+                                <option value="player_001" data-mock="true">محمد أحمد - رصيد: 1,200 ر.س</option>
+                                <option value="player_002" data-mock="true">فاطمة علي - رصيد: 850 ر.س</option>
+                                <!-- @END_MAP )) -->
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">نوع العملية</label>
+                            <select name="operationType" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary">
+                                <option value="deposit">إيداع</option>
+                                <option value="withdraw">سحب</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">المبلغ</label>
+                            <input type="number" name="amount" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-secondary" placeholder="أدخل المبلغ" />
+                        </div>
+                        
+                        <button type="submit" class="w-full bg-accent text-white py-2 px-4 rounded-lg hover:bg-orange-600 transition duration-200" data-event="click:processPlayerOperation">
+                            تنفيذ العملية
+                        </button>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Players List -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">قائمة اللاعبين</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">اسم اللاعب</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الرصيد</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">تاريخ الانضمام</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">آخر نشاط</th>
+                                <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">الإجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <!-- @MAP: agentPlayers.map(player => ( -->
+                            <tr data-mock="true">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">محمد أحمد</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">1,200 ر.س</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-10</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">2024-01-15</td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                    <button class="text-secondary hover:text-green-700 ml-3" data-event="click:depositToPlayer">إيداع</button>
+                                    <button class="text-error hover:text-red-700" data-event="click:withdrawFromPlayer">سحب</button>
+                                </td>
+                            </tr>
+                            <!-- @END_MAP )) -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: AgentDashboard -->
+
+    <!-- @COMPONENT: PlayerDashboard -->
+    <div id="playerDashboard" class="hidden min-h-screen bg-gray-50">
+        <!-- Header -->
+        <div class="bg-white shadow-sm border-b">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between items-center py-6">
+                    <div class="flex items-center">
+                        <div class="h-10 w-10 bg-accent rounded-full flex items-center justify-center">
+                            <i class="fas fa-gamepad text-white"></i>
+                        </div>
+                        <div class="mr-3">
+                            <h1 class="text-xl font-bold text-gray-900" data-bind="player.username">محمد أحمد</h1>
+                            <p class="text-sm text-gray-500">لاعب</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center space-x-4 space-x-reverse">
+                        <div class="bg-accent bg-opacity-10 px-4 py-2 rounded-lg">
+                            <span class="text-sm text-gray-600">رصيدي:</span>
+                            <span class="text-lg font-bold text-accent mr-2" data-bind="player.wallet.balance">1,200 ر.س</span>
+                        </div>
+                        <button class="text-gray-500 hover:text-gray-700" data-event="click:logout">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <!-- Slot Machine Game -->
+            <div class="bg-gradient-to-br from-purple-600 to-blue-600 rounded-2xl shadow-2xl p-8 mb-8 text-white text-center">
+                <h2 class="text-3xl font-bold mb-8">🎰 آلة الحظ</h2>
+                
+                <!-- @FUNCTIONALITY: This slot machine should implement 5-reel spinning with animation and sound effects -->
+                <div class="bg-white bg-opacity-20 backdrop-blur-sm rounded-xl p-6 mb-6">
+                    <div class="grid grid-cols-5 gap-4 mb-6">
+                        <!-- @MAP: reels.map((reel, index) => ( -->
+                        <div class="bg-white bg-opacity-30 rounded-lg h-24 flex items-center justify-center">
+                            <span class="text-4xl" data-bind="reels[0]" data-mock="true">🍒</span>
+                        </div>
+                        <div class="bg-white bg-opacity-30 rounded-lg h-24 flex items-center justify-center">
+                            <span class="text-4xl" data-bind="reels[1]" data-mock="true">💎</span>
+                        </div>
+                        <div class="bg-white bg-opacity-30 rounded-lg h-24 flex items-center justify-center">
+                            <span class="text-4xl" data-bind="reels[2]" data-mock="true">7️⃣</span>
+                        </div>
+                        <div class="bg-white bg-opacity-30 rounded-lg h-24 flex items-center justify-center">
+                            <span class="text-4xl" data-bind="reels[3]" data-mock="true">⭐</span>
+                        </div>
+                        <div class="bg-white bg-opacity-30 rounded-lg h-24 flex items-center justify-center">
+                            <span class="text-4xl" data-bind="reels[4]" data-mock="true">🍋</span>
+                        </div>
+                        <!-- @END_MAP )) -->
+                    </div>
+                    
+                    <div class="flex justify-center items-center space-x-4 space-x-reverse mb-6">
+                        <label class="text-white font-medium">مبلغ الرهان:</label>
+                        <select id="betAmount" class="px-4 py-2 rounded-lg text-gray-900 focus:ring-2 focus:ring-white">
+                            <option value="10">10 ر.س</option>
+                            <option value="25">25 ر.س</option>
+                            <option value="50">50 ر.س</option>
+                            <option value="100">100 ر.س</option>
+                        </select>
+                    </div>
+                    
+                    <button id="spinButton" class="bg-accent hover:bg-orange-600 text-white font-bold py-4 px-8 rounded-full text-xl transition duration-200 transform hover:scale-105" data-event="click:spinReels" data-implementation="Should validate balance before spinning">
+                        🎰 تدوير
+                    </button>
+                </div>
+                
+                <!-- Game Result -->
+                <div id="gameResult" class="hidden bg-white bg-opacity-20 backdrop-blur-sm rounded-xl p-4" data-bind="gameResult">
+                    <div class="text-center">
+                        <h3 class="text-xl font-bold mb-2" data-bind="resultMessage">مبروك! لقد ربحت!</h3>
+                        <p class="text-lg" data-bind="winAmount">+500 ر.س</p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Player Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">إجمالي الرهانات</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="player.stats.totalBets">2,450 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-accent bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-dice text-accent"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">إجمالي الأرباح</p>
+                            <p class="text-2xl font-bold text-secondary" data-bind="player.stats.totalWins">1,890 ر.س</p>
+                        </div>
+                        <div class="h-12 w-12 bg-secondary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-trophy text-secondary"></i>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm text-gray-600">عدد الدورات</p>
+                            <p class="text-2xl font-bold text-gray-900" data-bind="player.stats.totalSpins">147</p>
+                        </div>
+                        <div class="h-12 w-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-sync text-primary"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Recent Games -->
+            <div class="bg-white rounded-xl shadow-sm p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-6">آخر الألعاب</h2>
+                <div class="space-y-4">
+                    <!-- @MAP: recentGames.map(game => ( -->
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg" data-mock="true">
+                        <div class="flex items-center">
+                            <div class="text-2xl ml-4">🍒💎🍒⭐🍋</div>
+                            <div>
+                                <p class="font-medium text-gray-900">رهان: 50 ر.س</p>
+                                <p class="text-sm text-gray-500">منذ 5 دقائق</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-error">-50 ر.س</p>
+                            <p class="text-xs text-gray-500">خسارة</p>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg" data-mock="true">
+                        <div class="flex items-center">
+                            <div class="text-2xl ml-4">💎💎💎⭐💎</div>
+                            <div>
+                                <p class="font-medium text-gray-900">رهان: 25 ر.س</p>
+                                <p class="text-sm text-gray-500">منذ 12 دقيقة</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-bold text-secondary">+125 ر.س</p>
+                            <p class="text-xs text-gray-500">ربح</p>
+                        </div>
+                    </div>
+                    <!-- @END_MAP )) -->
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: PlayerDashboard -->
+
+    <script>
+        // TODO: Implement authentication, game logic, and database operations
+        (function() {
+            // IIFE to scope variables
+            let currentUser = null;
+            let currentRole = null;
+            
+            // Navigation function
+            function showDashboard(role) {
+                // Hide all dashboards
+                document.getElementById('loginPage').classList.add('hidden');
+                document.getElementById('adminDashboard').classList.add('hidden');
+                document.getElementById('agentDashboard').classList.add('hidden');
+                document.getElementById('playerDashboard').classList.add('hidden');
+                
+                // Show appropriate dashboard
+                switch(role) {
+                    case 'admin':
+                        document.getElementById('adminDashboard').classList.remove('hidden');
+                        break;
+                    case 'agent':
+                        document.getElementById('agentDashboard').classList.remove('hidden');
+                        break;
+                    case 'player':
+                        document.getElementById('playerDashboard').classList.remove('hidden');
+                        break;
+                    default:
+                        document.getElementById('loginPage').classList.remove('hidden');
+                }
+            }
+            
+            // Demo navigation for mockup purposes
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('[data-event]')) {
+                    const event = e.target.closest('[data-event]').getAttribute('data-event');
+                    
+                    switch(event) {
+                        case 'click:handleLogin':
+                            e.preventDefault();
+                            const roleSelect = document.querySelector('select[name="role"]');
+                            if (roleSelect) {
+                                showDashboard(roleSelect.value);
+                            }
+                            break;
+                        case 'click:logout':
+                            showDashboard('login');
+                            break;
+                        case 'click:spinReels':
+                            // TODO: Implement slot machine spinning logic
+                            const resultDiv = document.getElementById('gameResult');
+                            if (resultDiv) {
+                                resultDiv.classList.remove('hidden');
+                                setTimeout(() => {
+                                    resultDiv.classList.add('hidden');
+                                }, 3000);
+                            }
+                            break;
+                    }
+                }
+            });
+            
+            // Initialize app
+            showDashboard('login');
+        })();
+    </script>
+</body>
+</html>

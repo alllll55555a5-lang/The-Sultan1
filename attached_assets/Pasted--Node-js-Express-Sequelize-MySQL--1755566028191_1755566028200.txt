@@ -1,0 +1,307 @@
+ممتاز 🔥
+رح نبلّش بالكود الأساسي للمشروع (Node.js + Express + Sequelize + MySQL) وضمنه:
+
+اللاعبين + الوكلاء + المدير (مع محافظهم).
+
+إدارة اللعبة (نسب أرباح، خوارزميات).
+
+اللعبة (Slot Machine) مضافة.
+
+سجلات (Transactions) لكل عمليات الإيداع والسحب واللعب.
+
+
+
+---
+
+📂 المشروع (slot-game)
+
+1. package.json
+
+{
+  "name": "slot-game",
+  "version": "1.0.0",
+  "main": "app.js",
+  "scripts": {
+    "dev": "nodemon app.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^5.1.0",
+    "body-parser": "^1.20.2",
+    "dotenv": "^16.0.3",
+    "ejs": "^3.1.9",
+    "express": "^4.18.2",
+    "express-session": "^1.17.3",
+    "mysql2": "^3.3.1",
+    "sequelize": "^6.32.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
+
+
+---
+
+2. .env
+
+PORT=3000
+SESSION_SECRET=super_secret_key
+DB_HOST=localhost
+DB_USER=root
+DB_PASS=yourpassword
+DB_NAME=slot_game
+
+
+---
+
+3. app.js
+
+const express = require("express");
+const session = require("express-session");
+const bodyParser = require("body-parser");
+const dotenv = require("dotenv");
+const path = require("path");
+const db = require("./config/db");
+
+dotenv.config();
+const app = express();
+
+// إعدادات الجلسة
+app.use(session({
+  secret: process.env.SESSION_SECRET,
+  resave: false,
+  saveUninitialized: false
+}));
+
+// بارسر
+app.use(bodyParser.urlencoded({ extended: true }));
+app.use(bodyParser.json());
+
+// EJS للواجهات
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
+
+// روابط
+app.use("/admin", require("./routes/admin"));
+app.use("/agent", require("./routes/agent"));
+app.use("/player", require("./routes/player"));
+app.use("/game", require("./routes/game"));
+
+// الرئيسية
+app.get("/", (req, res) => {
+  res.send("🎰 Slot Game Platform Running...");
+});
+
+// تشغيل السيرفر
+const PORT = process.env.PORT || 3000;
+db.sync({ alter: true }).then(() => {
+  app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));
+});
+
+
+---
+
+4. config/db.js
+
+const { Sequelize } = require("sequelize");
+require("dotenv").config();
+
+const sequelize = new Sequelize(
+  process.env.DB_NAME,
+  process.env.DB_USER,
+  process.env.DB_PASS,
+  {
+    host: process.env.DB_HOST,
+    dialect: "mysql",
+    logging: false
+  }
+);
+
+module.exports = sequelize;
+
+
+---
+
+5. models/User.js
+
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/db");
+
+const User = sequelize.define("User", {
+  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+  username: { type: DataTypes.STRING, unique: true, allowNull: false },
+  password: { type: DataTypes.STRING, allowNull: false },
+  role: { type: DataTypes.ENUM("admin", "agent", "player"), allowNull: false }
+});
+
+module.exports = User;
+
+
+---
+
+6. models/Wallet.js
+
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/db");
+const User = require("./User");
+
+const Wallet = sequelize.define("Wallet", {
+  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+  balance: { type: DataTypes.INTEGER, defaultValue: 0 }
+});
+
+User.hasOne(Wallet, { onDelete: "CASCADE" });
+Wallet.belongsTo(User);
+
+module.exports = Wallet;
+
+
+---
+
+7. models/Transaction.js
+
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/db");
+const User = require("./User");
+
+const Transaction = sequelize.define("Transaction", {
+  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+  type: { type: DataTypes.ENUM("deposit", "withdraw", "win", "loss"), allowNull: false },
+  amount: { type: DataTypes.INTEGER, allowNull: false }
+});
+
+User.hasMany(Transaction);
+Transaction.belongsTo(User);
+
+module.exports = Transaction;
+
+
+---
+
+8. models/GameConfig.js
+
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/db");
+
+const GameConfig = sequelize.define("GameConfig", {
+  id: { type: DataTypes.INTEGER, autoIncrement: true, primaryKey: true },
+  payoutRate: { type: DataTypes.FLOAT, defaultValue: 0.9 }, // نسبة الأرباح (90%)
+  algorithm: { type: DataTypes.ENUM("default", "dynamic", "high_rtp", "low_rtp"), defaultValue: "default" }
+});
+
+module.exports = GameConfig;
+
+
+---
+
+9. routes/admin.js
+
+const express = require("express");
+const router = express.Router();
+const { adminDashboard, setConfig } = require("../controllers/adminController");
+
+router.get("/", adminDashboard);
+router.post("/config", setConfig);
+
+module.exports = router;
+
+
+---
+
+10. controllers/adminController.js
+
+const GameConfig = require("../models/GameConfig");
+const User = require("../models/User");
+const Wallet = require("../models/Wallet");
+const Transaction = require("../models/Transaction");
+
+exports.adminDashboard = async (req, res) => {
+  const configs = await GameConfig.findAll();
+  const users = await User.findAll({ include: Wallet });
+  res.render("admin/dashboard", { configs, users });
+};
+
+exports.setConfig = async (req, res) => {
+  const { payoutRate, algorithm } = req.body;
+  await GameConfig.create({ payoutRate, algorithm });
+  res.redirect("/admin");
+};
+
+
+---
+
+11. routes/game.js (اللعبة)
+
+const express = require("express");
+const router = express.Router();
+const { spin } = require("../controllers/gameController");
+
+router.post("/spin", spin);
+
+module.exports = router;
+
+
+---
+
+12. controllers/gameController.js (منطق اللعبة)
+
+const Wallet = require("../models/Wallet");
+const Transaction = require("../models/Transaction");
+const GameConfig = require("../models/GameConfig");
+
+const SYMBOLS = ["🍒", "💎", "7️⃣", "⭐", "🍋"];
+
+exports.spin = async (req, res) => {
+  const userId = req.body.userId;
+  const bet = parseInt(req.body.bet) || 10;
+
+  const wallet = await Wallet.findOne({ where: { UserId: userId } });
+  if (!wallet || wallet.balance < bet) {
+    return res.json({ error: "رصيد غير كافي" });
+  }
+
+  // خصم الرهان
+  wallet.balance -= bet;
+
+  // دوران
+  const reels = Array(3).fill().map(() => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]);
+
+  // تحقق من الربح (مثال بسيط)
+  const isWin = reels.every((r) => r === reels[0]);
+  let winnings = 0;
+  if (isWin) {
+    const config = await GameConfig.findOne({ order: [["id", "DESC"]] });
+    const payoutRate = config ? config.payoutRate : 0.9;
+    winnings = bet * 10 * payoutRate;
+    wallet.balance += winnings;
+    await Transaction.create({ UserId: userId, type: "win", amount: winnings });
+  } else {
+    await Transaction.create({ UserId: userId, type: "loss", amount: bet });
+  }
+
+  await wallet.save();
+
+  res.json({ reels, isWin, winnings, balance: wallet.balance });
+};
+
+
+---
+
+🔹 هيك صار عندك مشروع كامل فيه:
+
+تسجيل مستخدمين (مدير/وكيل/لاعب).
+
+محافظ.
+
+إعدادات المدير (خوارزمية + نسبة أرباح).
+
+لعبة سلوت شغالة.
+
+سجلات لكل العمليات.
+
+
+
+---
+
+تحب هلق أضيفلك كمان لوحة الوكيل (Agent Panel) بحيث يقدر يدير اللاعبين تبعو (إضافة لاعب، تعبئة/سحب رصيد)؟
+

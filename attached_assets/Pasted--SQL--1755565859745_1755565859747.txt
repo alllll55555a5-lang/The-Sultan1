@@ -1,0 +1,110 @@
+ممتاز ✅
+رح أكتبلك ملف SQL كامل بإنشاء قاعدة البيانات والجداول الأساسية (مدير – وكيل – لاعب – إعدادات اللعبة – العمليات).
+ممكن ترفعه بأي MySQL/MariaDB أو PostgreSQL مع تعديلات بسيطة.
+
+
+---
+
+📂 ملف SQL – slot_system.sql
+
+-- إنشاء قاعدة البيانات
+CREATE DATABASE IF NOT EXISTS slot_system
+  DEFAULT CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE slot_system;
+
+-- جدول المديرين
+CREATE TABLE admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL, -- تخزين مشفر (bcryptjs)
+    wallet_balance DECIMAL(18,2) DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- جدول الوكلاء
+CREATE TABLE agents (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    wallet_balance DECIMAL(18,2) DEFAULT 0,
+    created_by_admin INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (created_by_admin) REFERENCES admins(id) ON DELETE CASCADE
+);
+
+-- جدول اللاعبين
+CREATE TABLE players (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) UNIQUE NOT NULL,
+    password VARCHAR(255) NOT NULL,
+    wallet_balance DECIMAL(18,2) DEFAULT 0,
+    agent_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (agent_id) REFERENCES agents(id) ON DELETE CASCADE
+);
+
+-- جدول العمليات / السجلات
+CREATE TABLE transactions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    type ENUM(
+        'CREATE_ACCOUNT',
+        'DEPOSIT',
+        'WITHDRAW',
+        'WIN',
+        'LOSS',
+        'ADMIN_ADJUST',
+        'AGENT_ADJUST'
+    ) NOT NULL,
+    amount DECIMAL(18,2) NOT NULL,
+    from_account_type ENUM('ADMIN','AGENT','PLAYER') NOT NULL,
+    from_account_id INT,
+    to_account_type ENUM('ADMIN','AGENT','PLAYER') NOT NULL,
+    to_account_id INT,
+    created_by ENUM('ADMIN','AGENT') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- جدول إعدادات اللعبة
+CREATE TABLE game_settings (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    rtp_percentage DECIMAL(5,2) DEFAULT 95.00, -- نسبة العائد لللاعبين (افتراضياً 95%)
+    algorithm ENUM('STATIC','DYNAMIC') DEFAULT 'STATIC',
+    jackpot_rate DECIMAL(5,2) DEFAULT 1.00, -- نسبة احتمال الجاكبوت
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- إدخال مدير افتراضي (Admin)
+INSERT INTO admins (username, password, wallet_balance) 
+VALUES ('admin', '$2b$12$EXAMPLE_HASHED_PASSWORD', 10000.00);
+
+-- إدخال إعدادات لعبة افتراضية
+INSERT INTO game_settings (rtp_percentage, algorithm, jackpot_rate)
+VALUES (95.00, 'STATIC', 1.00);
+
+
+---
+
+📌 ملاحظات مهمة
+
+1. كلمة المرور (password) لازم تتخزن مشفرة باستخدام bcryptjs أو argon2.
+→ في الإدخال التجريبي فوق (EXAMPLE_HASHED_PASSWORD) لازم تولد Hash حقيقي بكود Node.js أو Python.
+
+
+2. transactions بتسجل كل حركة (إيداع – سحب – ربح – خسارة).
+يعني في أي لحظة المدير أو الوكيل بيقدر يشوف السجلات مع فلترة.
+
+
+3. game_settings تعطيك تحكم مباشر بنسبة الأرباح (RTP) وطريقة حساب اللعبة (ثابتة/ديناميكية).
+
+
+4. البنية قابلة للتوسع: إذا بدك مستقبلاً تضيف "أحداث خاصة" أو "مكافآت" بتعمل جدول إضافي وترابطه.
+
+
+
+
+---
+
+تحبني الخطوة الجاية أجهزلك كود Node.js (Express + Sequelize ORM) يشتغل مباشرة مع هالـ Database ويعطيك REST APIs للمدير + الوكيل + اللاعبين؟
+
